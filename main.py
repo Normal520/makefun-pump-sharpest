@@ -200,7 +200,11 @@ def _ingest_fills(batch):
 
 def _relax_level():
     """0 = normal filters; 1..3 = guardrail-pacing relaxations."""
-    done = len(round_trips) + len(positions) + len(pending_buys)
+    # The guardrail counts distinct coins, so count distinct mints here too:
+    # a re-entry (up to MAX_ENTRIES_PER_MINT per mint) into a coin that
+    # already completed a round trip must not inflate the pace estimate and
+    # delay the pacing relaxations past the point where they are needed.
+    done = len(round_trips | positions.keys() | pending_buys.keys())
     if done >= ROUND_TRIP_TARGET:
         return 0
     if now_sec > 5.0 * 3600 and done < 21:
